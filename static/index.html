@@ -1,0 +1,103 @@
+<!DOCTYPE html>
+<html lang="es">
+<head>
+  <meta charset="UTF-8">
+  <title>Gestor de Solicitudes</title>
+  <style>
+    body { font-family: Arial, sans-serif; max-width: 800px; margin: 30px auto; padding: 0 15px; background: #f5f5f5; }
+    .bloque { background: white; padding: 20px; border-radius: 8px; margin-bottom: 20px; box-shadow: 0 1px 4px rgba(0,0,0,0.1); }
+    input, select, button { padding: 8px; margin: 5px 5px 5px 0; }
+    button { background: #2563eb; color: white; border: none; border-radius: 4px; cursor: pointer; }
+    .btn-borrar { background: #dc2626; }
+    table { width: 100%; border-collapse: collapse; margin-top: 10px; }
+    th, td { border-bottom: 1px solid #ddd; padding: 8px; text-align: left; }
+  </style>
+</head>
+<body>
+  <h1>Gestor de Solicitudes TI</h1>
+  <p><a href="/docs" target="_blank">Ver documentación de la API (/docs)</a></p>
+
+  <div class="bloque">
+    <h3>Nueva Solicitud</h3>
+    <form id="formulario">
+      <input type="text" id="titulo" placeholder="Título de la solicitud" required>
+      <select id="area_id"></select>
+      <select id="estado">
+        <option value="Pendiente">Pendiente</option>
+        <option value="En Proceso">En Proceso</option>
+        <option value="Resuelta">Resuelta</option>
+      </select>
+      <button type="submit">Guardar</button>
+    </form>
+  </div>
+
+  <div class="bloque">
+    <h3>Lista de Solicitudes</h3>
+    <table>
+      <thead>
+        <tr>
+          <th>ID</th>
+          <th>Título</th>
+          <th>Área</th>
+          <th>Estado</th>
+          <th>Acción</th>
+        </tr>
+      </thead>
+      <tbody id="tabla"></tbody>
+    </table>
+  </div>
+
+  <script>
+    async function cargarAreas() {
+      const res = await fetch("/api/areas");
+      const areas = await res.json();
+      const select = document.getElementById("area_id");
+      select.innerHTML = "";
+      areas.forEach(a => {
+        select.innerHTML += `<option value="${a.id}">${a.nombre}</option>`;
+      });
+    }
+
+    async function cargarSolicitudes() {
+      const res = await fetch("/api/solicitudes");
+      const lista = await res.json();
+      const tabla = document.getElementById("tabla");
+      tabla.innerHTML = "";
+      lista.forEach(s => {
+        tabla.innerHTML += `
+          <tr>
+            <td>${s.id}</td>
+            <td>${s.titulo}</td>
+            <td>${s.area}</td>
+            <td>${s.estado}</td>
+            <td><button class="btn-borrar" onclick="borrar(${s.id})">Eliminar</button></td>
+          </tr>
+        `;
+      });
+    }
+
+    document.getElementById("formulario").addEventListener("submit", async (e) => {
+      e.preventDefault();
+      await fetch("/api/solicitudes", {
+        method: "POST",
+        headers: { "Content-Type": "application/json" },
+        body: JSON.stringify({
+          titulo: document.getElementById("titulo").value,
+          area_id: Number(document.getElementById("area_id").value),
+          estado: document.getElementById("estado").value
+        })
+      });
+      document.getElementById("titulo").value = "";
+      cargarSolicitudes();
+    });
+
+    async function borrar(id) {
+      await fetch(`/api/solicitudes/${id}`, { method: "DELETE" });
+      cargarSolicitudes();
+    }
+
+    cargarAreas();
+    cargarSolicitudes();
+  </script>
+</body>
+</html>
